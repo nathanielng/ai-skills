@@ -3,3 +3,7 @@ sermon-outline
 sermon-outline-html
 transcript-outline-html
 youtube-transcriber
+bedrock-troubleshoot
+pageindex
+save-learnings
+html-guide-style

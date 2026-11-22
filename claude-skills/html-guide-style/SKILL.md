@@ -1,3 +1,8 @@
+---
+name: html-guide-style
+description: A reusable dark-themed, single-page HTML style for reference guides, cheat sheets, and docs, with a collapsible sidebar (active-section highlighting), badges, callouts, styled code blocks, tables, quick-reference grid, and link cards. Use when asked to turn notes or reference material into a polished standalone HTML guide/cheat sheet.
+---
+
 # html-guide-style
 
 A reusable dark-themed, single-page HTML style for reference guides, cheat sheets, and docs: a collapsible sidebar with active-section highlighting, badges, callouts, styled code blocks, tables, a quick-reference grid, and a links grid. Self-contained (inline CSS/JS, no external requests, no build step).

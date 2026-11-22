@@ -1,82 +1,67 @@
-# save-learnings
+---
+name: save-learnings
+description: Extract and save important learnings from conversations to your Obsidian vault. Use when the user wants to save something they learned, store knowledge for later, or manage their learnings collection.
+---
 
-Extract and save important learnings from conversations to your Obsidian vault.
+# Save Learnings — Obsidian Knowledge Capture
 
-## Setup
+Extract and save important learnings to your Obsidian vault, organized by category with YAML frontmatter.
 
-Set your Obsidian vault path before running:
+## Prerequisites
 
 ```bash
+source ~/.venv/bin/activate
 export OBSIDIAN_PATH="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/ObsidianVault"
 ```
-
-(Adjust path for your system if different)
 
 ## Usage
 
 ```bash
-python /path/to/save-learnings.py              # Interactive mode
-python /path/to/save-learnings.py --list       # List all learnings
-python /path/to/save-learnings.py --list --json # List as JSON
-python /path/to/save-learnings.py --json       # Batch mode (stdin)
-python /path/to/save-learnings.py --update FILE # Update existing learning
-python /path/to/save-learnings.py --help       # Show help
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py"              # Interactive
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --list       # List all
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --list --json
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --json       # Batch (stdin)
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --update FILE
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --help
 ```
 
 ## How it works
 
-1. **Interactive mode** — Prompts you to enter a title, markdown content, optional category, and tags
-2. **Batch mode** — Reads JSON array from stdin, saves multiple learnings at once
-3. **List mode** — Shows all saved learnings organized by category with previews
-4. **Update mode** — Revises existing learnings and tracks modification timestamps
-5. **Storage** — All learnings saved to `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/ObsidianVault/ai-learnings/`
+1. **Interactive mode** — prompts for a title, markdown content, optional category, and tags
+2. **Batch mode** — reads a JSON array from stdin, saves multiple learnings at once
+3. **List mode** — shows all saved learnings by category with previews
+4. **Update mode** — revises an existing learning and records a `modified` timestamp
 
-## Examples
+## Batch Save (non-interactive)
 
-**Interactive save:**
-```bash
-python /path/to/save-learnings.py
-# Prompts for: Title, Content, Category (optional), Tags (optional)
-```
-
-**Batch save from JSON:**
 ```bash
 echo '[
-  {"title":"Bedrock Inference Profiles","content":"Must use us.anthropic.claude-sonnet-4-6 format","category":"aws","tags":["bedrock","inference"]},
-  {"title":"RAG Architecture","content":"Vector embeddings via sentence-transformers, FAISS for retrieval","category":"ai"}
-]' | python /path/to/save-learnings.py --json
+  {"title":"Topic","content":"What I learned","category":"aws","tags":["tag1"]}
+]' | $PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --json
 ```
 
-**List with filters:**
+## List with Filters
+
 ```bash
-python /path/to/save-learnings.py --list                        # All learnings
-python /path/to/save-learnings.py --list --category aws        # AWS category only
-python /path/to/save-learnings.py --list --since 2026-05-01    # Since a date
-python /path/to/save-learnings.py --list --json                # Output as JSON
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --list --category aws
+$PYTHON "$CLAUDE_SKILLS_DIR/save-learnings/save-learnings.py" --list --since 2026-05-01
 ```
 
-**Update a learning:**
-```bash
-python /path/to/save-learnings.py --update ai-learnings/aws/2026-05-24-bedrock.md
-# Prompts to edit title, content, category, or tags
-```
+## Storage
 
-## File organization
-
-Each learning is saved as a timestamped markdown file with YAML frontmatter:
+All learnings saved to `$OBSIDIAN_PATH/ai-learnings/` organized by category:
 
 ```
 ai-learnings/
 ├── aws/
-│   ├── 2026-05-24-bedrock-inference.md
-│   └── 2026-05-23-iam-user-setup.md
+│   └── 2026-05-24-bedrock-inference.md
 ├── ai/
-│   ├── 2026-05-22-rag-architecture.md
-│   └── 2026-05-21-vector-embeddings.md
-└── 2026-05-20-general-learning.md (no category)
+│   └── 2026-05-22-rag-architecture.md
+└── 2026-05-20-general-learning.md
 ```
 
-**Frontmatter format:**
+Each learning is a timestamped markdown file with YAML frontmatter:
+
 ```yaml
 ---
 title: My Learning
@@ -84,17 +69,10 @@ date: 2026-05-24
 time: 15:30:45
 category: aws
 tags: ["bedrock", "inference"]
-modified: 2026-05-24  # Only if updated
+modified: 2026-05-24  # only if updated
 ---
 ```
 
-## Integration with /pageindex
+## Integration
 
-After saving learnings, query them with `/pageindex`:
-
-```bash
-/pageindex "What did I learn about Bedrock?"
-/pageindex "Show me my RAG learnings"
-```
-
-The PageIndex skill will search across all saved learnings in your vault and synthesize answers from your saved knowledge.
+After saving, query learnings with the `pageindex` skill (e.g. `/pageindex "What did I learn about Bedrock?"`).

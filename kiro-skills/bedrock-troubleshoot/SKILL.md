@@ -19,9 +19,10 @@ If missing: `uv pip install boto3`
 ## Usage
 
 ```bash
-python3 ~/code/ai-skills/claude-skills/bedrock-troubleshoot/diagnose.py              # Interactive
-python3 ~/code/ai-skills/claude-skills/bedrock-troubleshoot/diagnose.py --claude     # Claude path only
-python3 ~/code/ai-skills/claude-skills/bedrock-troubleshoot/diagnose.py --mantle     # Mantle path only
+python3 ~/.kiro/skills/bedrock-troubleshoot/diagnose.py              # Interactive
+python3 ~/.kiro/skills/bedrock-troubleshoot/diagnose.py --claude     # Claude path only
+python3 ~/.kiro/skills/bedrock-troubleshoot/diagnose.py --mantle     # Mantle path only
+python3 ~/.kiro/skills/bedrock-troubleshoot/diagnose.py --help       # Show help
 ```
 
 ## What It Checks
@@ -49,31 +50,53 @@ python3 ~/code/ai-skills/claude-skills/bedrock-troubleshoot/diagnose.py --mantle
 
 | Error | Fix |
 |-------|-----|
-| `Could not validate input` | Use `us.anthropic.claude-sonnet-4-6` format |
-| `AccessDeniedException` | Add `bedrock:InvokeModel` to IAM |
-| `Unknown service: bedrock-runtime` | Use API version `bedrock-2023-05-31` |
-| `401 Unauthorized` (Mantle) | Regenerate bearer token |
-| `Region not supported` (Mantle) | Use `us-west-2` |
-| `ValueError: Cannot specify both api_key and AWS credentials` | `AWS_BEARER_TOKEN_BEDROCK` is set — see below |
-| `403 "Authentication failed: Please make sure your API Key is valid"` despite working `aws sts get-caller-identity` | Same cause — see below |
+| `ValidationException: Could not validate input` | Model ID format wrong; use `us.anthropic.claude-sonnet-4-6` |
+| `AccessDeniedException: not authorized` | IAM permissions missing `bedrock:InvokeModel` |
+| `Unknown service: bedrock-runtime` | API version wrong; must be `bedrock-2023-05-31` |
+| `401 Unauthorized` (Mantle) | Bearer token expired; regenerate with `aws-bedrock-token-generator` |
+| `Region not supported` (Mantle) | Try us-west-2; not all regions have Mantle |
+| `ValueError: Cannot specify both api_key and AWS credentials` (Claude SDK / `AnthropicBedrock`) | See **AWS_BEARER_TOKEN_BEDROCK conflicts with SigV4 creds** below |
+| `403 ... "Authentication failed: Please make sure your API Key is valid"` even though `aws sts get-caller-identity` works | Same cause — see below |
 
-## AWS_BEARER_TOKEN_BEDROCK vs. SigV4
+## AWS_BEARER_TOKEN_BEDROCK conflicts with SigV4 creds
 
-If `AWS_BEARER_TOKEN_BEDROCK` is set in the shell, it does **not** gracefully
-fall back to IAM/SigV4 when both are present. The `anthropic` SDK's
-`AnthropicBedrock` client reads that env var as its default `api_key`
-unconditionally, before any `aws_profile`/`aws_access_key` you pass — if both
-are present it raises `ValueError` instead of picking one; if the token alone
-is stale, you get a `403` that reads like an IAM error but isn't (`aws sts
-get-caller-identity` will still succeed, since that's a different credential
-path entirely).
+If `AWS_BEARER_TOKEN_BEDROCK` is set in your shell environment (Bedrock's newer
+API-key auth mode), it silently takes priority in some clients and causes hard
+failures in others — it does **not** gracefully fall back to IAM/SigV4:
 
-Diagnose: `echo "${AWS_BEARER_TOKEN_BEDROCK:+set}"`.
+- The `anthropic` SDK's `AnthropicBedrock` client reads `AWS_BEARER_TOKEN_BEDROCK`
+  from the environment unconditionally as its default `api_key`, *before* looking
+  at any `aws_profile`/`aws_access_key` you pass in. If the token is present
+  **and** SigV4 credentials are also configured/passed, the SDK raises
+  `ValueError: Cannot specify both api_key and AWS credentials` rather than
+  picking one.
+- If the token itself is stale/invalid and nothing else is passed, you instead
+  get a `403` whose message ("Please make sure your API Key is valid") looks
+  like an IAM problem but isn't — `aws sts get-caller-identity` will succeed
+  fine because that's a completely different credential path.
 
-Fix: `unset AWS_BEARER_TOKEN_BEDROCK` for the session (or remove it from
-`~/.zshrc`), or — in code that should always use SigV4 —
-`os.environ.pop("AWS_BEARER_TOKEN_BEDROCK", None)` before constructing the
-client. Passing `aws_profile` alone is not enough to override it.
+**Diagnose**: `echo "${AWS_BEARER_TOKEN_BEDROCK:+set}"` — if that prints `set`,
+the env var is present and is the likely culprit whenever a Bedrock call fails
+despite valid AWS credentials.
+
+**Fix**, in order of preference:
+1. If you don't need the bearer-token/API-key auth path, unset it for the
+   session: `unset AWS_BEARER_TOKEN_BEDROCK` (or remove it from `~/.zshrc`/
+   `~/.zshenv` if it's set globally there).
+2. In code that should always use IAM/SigV4 (e.g. a long-running app, not an
+   interactive shell), explicitly clear it before constructing the client:
+   `os.environ.pop("AWS_BEARER_TOKEN_BEDROCK", None)` — passing `aws_profile`
+   alone is **not** sufficient, since the SDK reads the env var first and
+   raises on the conflict rather than letting your explicit arg win.
+3. If you specifically want to use the bearer-token/API-key path instead,
+   don't pass any of `aws_profile`/`aws_access_key`/`aws_secret_key`/
+   `aws_session_token` — those are what trigger the conflict check.
+
+This bit an AI-coding-assistant session that had `AWS_BEARER_TOKEN_BEDROCK`
+set from unrelated prior work while also having valid IAM creds configured —
+the model ID looked wrong at first (400 on a bad ID after clearing the var),
+but the *actual* blocker until then was this env var conflict producing a
+403 that read like an auth/IAM issue.
 
 ## Reference Docs
 

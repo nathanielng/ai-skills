@@ -1,56 +1,55 @@
-# bedrock-troubleshoot
+---
+name: bedrock-troubleshoot
+description: Diagnose and fix AWS Bedrock issues for Claude/Anthropic and Mantle/OpenAI-compatible paths. Use when encountering Bedrock errors, model access issues, authentication failures, or needing to verify Bedrock configuration.
+---
 
-Diagnose and fix common AWS Bedrock issues for both Claude/Anthropic and Mantle/OpenAI-compatible paths.
+# Bedrock Troubleshoot — AWS Bedrock Diagnostics
+
+Automated diagnostics for AWS Bedrock covering both Claude (boto3) and Mantle (OpenAI-compatible) paths.
+
+## Prerequisites
+
+```bash
+source ~/.venv/bin/activate
+python3 -c "import boto3"
+```
+
+If missing: `uv pip install boto3`
 
 ## Usage
 
 ```bash
-python /path/to/diagnose.py              # Interactive mode
-python /path/to/diagnose.py --claude     # Diagnose Claude path only
-python /path/to/diagnose.py --mantle     # Diagnose Mantle path only
-python /path/to/diagnose.py --help       # Show help
+$PYTHON "$CLAUDE_SKILLS_DIR/bedrock-troubleshoot/diagnose.py"              # Interactive
+$PYTHON "$CLAUDE_SKILLS_DIR/bedrock-troubleshoot/diagnose.py" --claude     # Claude path only
+$PYTHON "$CLAUDE_SKILLS_DIR/bedrock-troubleshoot/diagnose.py" --mantle     # Mantle path only
+$PYTHON "$CLAUDE_SKILLS_DIR/bedrock-troubleshoot/diagnose.py" --help       # Show help
 ```
 
-## What it does
+## What It Checks
 
-Runs automated diagnostics:
-- ✓ Verifies AWS credentials are configured
-- ✓ Checks Bedrock access in correct region
-- ✓ Lists available models (Claude or Qwen/OSS)
-- ✓ Identifies common configuration errors
-- ✓ Suggests specific fixes
+- AWS credentials configured correctly
+- Bedrock access in correct region
+- Available models (Claude or Qwen/OSS)
+- Common configuration errors with specific fixes
 
 ## Two Paths
 
-### Claude Path (boto3)
-```bash
-python /path/to/diagnose.py --claude
-```
-Checks for:
-- Correct model ID format (`us.anthropic.claude-sonnet-4-6`)
-- Region (`us-east-1`)
-- API version (`bedrock-2023-05-31`)
-- IAM permissions
+### Claude (boto3)
+- Model ID: `us.anthropic.claude-sonnet-4-6`
+- Region: `us-east-1`
+- API version: `bedrock-2023-05-31` <!-- gitleaks:allow -->
+- IAM permissions: `bedrock:InvokeModel`
 
-### Mantle Path (OpenAI-compatible)
-```bash
-python /path/to/diagnose.py --mantle
-```
-Checks for:
-- Region support (us-west-2, etc.)
+### Mantle (OpenAI-compatible)
+- Region: `us-west-2`
 - Qwen/OSS model availability
 - Bearer token generation
 - OpenAI SDK compatibility
 
-## Reference Docs
-
-- **Implementation Guide**: See `ai-learnings/aws/Bedrock-Implementation-Guide.md` (queryable via `/pageindex`)
-- **Claude-specific notes**: See `ai-learnings/aws/Claude-Bedrock-Inference-Profile-Format.md`
-
 ## Common Issues
 
-| Error | Solution |
-|-------|----------|
+| Error | Fix |
+|-------|-----|
 | `ValidationException: Could not validate input` | Model ID format wrong; use `us.anthropic.claude-sonnet-4-6` |
 | `AccessDeniedException: not authorized` | IAM permissions missing `bedrock:InvokeModel` |
 | `Unknown service: bedrock-runtime` | API version wrong; must be `bedrock-2023-05-31` |
@@ -98,3 +97,9 @@ set from unrelated prior work while also having valid IAM creds configured —
 the model ID looked wrong at first (400 on a bad ID after clearing the var),
 but the *actual* blocker until then was this env var conflict producing a
 403 that read like an auth/IAM issue.
+
+## Reference Docs
+
+Query via `pageindex` skill:
+- `ai-learnings/aws/Bedrock-Implementation-Guide.md`
+- `ai-learnings/aws/Claude-Bedrock-Inference-Profile-Format.md`
