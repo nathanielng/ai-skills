@@ -48,6 +48,14 @@ The two source formats aren't interchangeable enough to share one parser:
 4. Check stderr for warnings about missing or unmatched anchors — fix the sermon outline and re-run if needed.
 5. Output is saved alongside the source files as `{id}-{slug}-claude-sermon.html`.
 
+## Output File Naming
+
+```
+{id}-{slug}-claude-sermon-outline.md  →  {id}-{slug}-claude-sermon.html
+```
+
+Use `--path-only` to print the resolved output path without generating the file.
+
 ## Block Behavior
 
 - Each point becomes one block with its own Summary/Transcript toggle (defaults to Summary), toggled independently per block, same interaction pattern as `transcript-outline-html`.

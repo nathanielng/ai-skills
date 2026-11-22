@@ -65,6 +65,18 @@ python3 ~/code/ai-shell/src/extractors/youtube_transcriber.py <video_id> --title
 2. Present the transcript text to the user and report the saved path (from the `✓ Saved to:` line)
 3. If no transcript is available (disabled captions, private video), report the script's error to the user
 
+## Python API
+
+For other languages or custom use, import from `$AI_SHELL_SRC` (default `~/code/ai-shell/src`):
+
+```python
+from extractors.youtube_transcriber import get_transcript, get_title, slugify, extract_video_id
+
+video_id = extract_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+transcript = get_transcript(video_id, languages=['en', 'es'])
+title_slug = slugify(get_title(video_id))  # safe for filenames
+```
+
 ## Limitations
 
 - Only works on videos with captions enabled (auto-generated or manual)

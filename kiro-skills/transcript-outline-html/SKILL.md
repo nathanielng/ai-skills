@@ -26,6 +26,14 @@ When the user asks to combine/merge a transcript and outline into HTML, or "make
 4. Check stderr for warnings about missing or unmatched anchors — fix the outline and re-run if needed.
 5. Output is saved alongside the source files as `{id}-{slug}-claude.html`.
 
+## Output File Naming
+
+```
+{id}-{slug}-claude-transcript.md  →  {id}-{slug}-claude.html
+```
+
+Use `--path-only` to print the resolved output path without generating the file.
+
 ## Requirements
 
 - Transcript must be in the format produced by the `youtube-transcriber` skill: `# Title` heading, `- **URL:** ...` line, `## Transcript` section.

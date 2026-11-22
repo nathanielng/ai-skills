@@ -1,3 +1,8 @@
+---
+name: sermon-outline-html
+description: Merge a transcript markdown file and its matching sermon-outline markdown file into a single self-contained HTML page with per-point Summary/Transcript toggles. Sibling of transcript-outline-html, built for the sermon-outline skill's shape rather than the general outline skill's.
+---
+
 # sermon-outline-html
 
 Merge a transcript markdown file and its matching `sermon-outline` markdown file into a single self-contained HTML page, styled per the `html-guide-style` skill. Sibling of `transcript-outline-html`, but built for `sermon-outline`'s shape rather than the general `outline` skill's — see "Why a separate skill" below.
@@ -5,8 +10,7 @@ Merge a transcript markdown file and its matching `sermon-outline` markdown file
 ## Invocation
 
 ```bash
-$PYTHON "$CLAUDE_SKILLS_DIR/sermon-outline-html/merge-html.py" <path-to-transcript.md>
-$PYTHON "$CLAUDE_SKILLS_DIR/sermon-outline-html/merge-html.py" <path-to-transcript.md> <path-to-sermon-outline.md>
+$PYTHON "$CLAUDE_SKILLS_DIR/sermon-outline-html/merge-html.py" <path-to-transcript.md> [path-to-sermon-outline.md]
 ```
 
 If the sermon-outline path is omitted, it's derived from the transcript filename:
@@ -30,24 +34,27 @@ The two source formats aren't interchangeable enough to share one parser:
 2. **Extra top-level section.** `sermon-outline` has a `## Scripture Referenced` table between the Overview and the numbered points, which `transcript-outline-html`'s parser has no concept of and would misparse as a broken point.
 3. **Richer per-point content.** Points use nested sub-points (`- **Claim:** ...`) and numbered Reflect questions, which needed list support added to the markdown converter — `transcript-outline-html`'s converter deliberately stayed minimal and doesn't have this.
 
-## What Claude Does
+## Workflow
 
-1. Run the script against the transcript file (and sermon-outline file, if not co-located under the standard naming convention).
-2. The script:
+1. Locate the transcript markdown file (and sermon-outline markdown file, if not co-located under the standard naming convention).
+2. Run the script.
+3. The script:
    - Parses the sermon-outline's frontmatter (title, source URL, preacher, series, passage) into header badges.
    - Renders the Overview and Scripture Referenced table as their own top-level sections (not toggle blocks).
    - If present, renders the Greek/Hebrew Word Studies table as its own top-level section, and links each word's first mention inside the point(s) named in its "Used In" column back to its glossary row (see "Glossary Linking" below). The section is omitted entirely — no empty heading — if the sermon outline has no Word Studies table.
    - Uses each point's anchor to slice the transcript into one chunk per point, with no leading-text backfill.
    - Builds one block per point with a Summary/Transcript toggle — the Summary view holds the point's Overview, labeled sub-points, and Reflect questions; the Transcript view holds that point's transcript slice.
    - Renders Key Takeaways (+ conclusion, if present) as the final section.
-3. Check stderr for warnings: points missing an anchor, or anchors that couldn't be matched. Fix the sermon outline's anchor and re-run if that happens.
-4. Save the output alongside the source files using the naming convention below.
+4. Check stderr for warnings about missing or unmatched anchors — fix the sermon outline and re-run if needed.
+5. Output is saved alongside the source files as `{id}-{slug}-claude-sermon.html`.
 
 ## Output File Naming
 
 ```
 {id}-{slug}-claude-sermon-outline.md  →  {id}-{slug}-claude-sermon.html
 ```
+
+Use `--path-only` to print the resolved output path without generating the file.
 
 ## Block Behavior
 

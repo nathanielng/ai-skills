@@ -1,62 +1,43 @@
-# YouTube Transcriber Skill
+---
+name: youtube-transcriber
+description: Extract transcripts, titles, and author names from YouTube videos. Use when asked to get a transcript, captions, video metadata, summarize a YouTube video's spoken content, or fetch what was said in a video.
+---
 
-Extract transcripts and subtitles from YouTube videos without requiring an API key.
+# YouTube Transcriber
 
-## Features
-- Supports full YouTube URLs and video IDs
-- Works with auto-generated and manual captions
-- Multiple language support
-- Simple CLI and Python API
+Extract transcripts from YouTube videos using `youtube-transcript-api`. No API key required. Works with auto-generated and manual captions.
 
-## Invocation
+**Do not write new Python for this.** Run the script below. It fetches the transcript, builds the markdown header and saves the file.
 
-### Via CLI
+## Prerequisites
+
+- `youtube-transcript-api` installed (`uv pip install youtube-transcript-api`)
+- `$YOUTUBE_TRANSCRIPTIONS_DIR` set (e.g. in `~/.zshrc`). The script exits with an error if it is not.
+- Optional: `$AI_SHELL_SRC` (defaults to `~/code/ai-shell/src`)
+
+## Usage
+
 ```bash
-$PYTHON "$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py" "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-$PYTHON "$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py" "dQw4w9WgXcQ"
+$PYTHON "$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py" "<youtube_url_or_video_id>"
 ```
 
-Environment variables (set these in `~/.zshrc` or equivalent):
-- `$PYTHON` — Path to Python interpreter
-- `$CLAUDE_SKILLS_DIR` — Path to skills directory
-- `$AI_SHELL_SRC` — (optional) Path to ai-shell source directory, defaults to `~/code/ai-shell/src`
-- `$YOUTUBE_TRANSCRIPTIONS_DIR` — Output directory for transcripts
-
-### Via Python API
-```python
-from youtube_transcriber import get_transcript, get_title, slugify, extract_video_id
-
-# Using video ID
-transcript = get_transcript("dQw4w9WgXcQ")
-
-# Using URL
-video_id = extract_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
-transcript = get_transcript(video_id)
-
-# With language preferences
-transcript = get_transcript("dQw4w9WgXcQ", languages=['en', 'es'])
-
-# Get video title
-title = get_title("dQw4w9WgXcQ")
-title_slug = slugify(title)  # Safe for filenames
-```
-
-## Implementation
-
-Script location: `$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py`
-
-Dependencies:
-- `youtube-transcript-api` (install via `uv pip install youtube-transcript-api`)
-- Uses `$AI_SHELL_SRC` if set, otherwise `~/code/ai-shell/src`
+Accepts any of:
+- `https://www.youtube.com/watch?v=VIDEO_ID`
+- `https://youtu.be/VIDEO_ID`
+- `https://www.youtube.com/embed/VIDEO_ID`
+- `https://youtube.com/v/VIDEO_ID`
+- Just the video ID
 
 ## Output
 
-Transcripts are automatically saved as Markdown to:
+The script saves to:
+
 ```
 $YOUTUBE_TRANSCRIPTIONS_DIR/{VIDEO_ID}-{title_slug}-claude-transcript.md
 ```
 
-Each file includes the video title and URL as a header, followed by the transcript:
+printing the markdown to stdout and `✓ Saved to: <path>` to stderr. The file looks like:
+
 ```markdown
 # {Video Title}
 
@@ -68,14 +49,36 @@ Each file includes the video title and URL as a header, followed by the transcri
 {transcript text}
 ```
 
-Example filename: `lXUZvyajciY-decade-of-agents-karpathy-claude-transcript.md`
+The `outline`, `transcript-outline-html` and `sermon-outline*` skills rely on this exact filename and format, so don't rename or reformat the file.
 
-The markdown is also printed to stdout. Naming convention groups all artifacts from the same video together by video ID (e.g., `lXUZvyajciY-claude-outline.md`, `lXUZvyajciY-decade-of-agents-karpathy-claude-transcript.md`).
+## Metadata only
 
-## Supported URL Formats
+For title, author, duration etc. without saving a transcript, call the ai-shell extractor directly:
 
-- `https://www.youtube.com/watch?v=VIDEO_ID`
-- `https://youtu.be/VIDEO_ID`
-- `https://youtube.com/embed/VIDEO_ID`
-- `https://youtube.com/v/VIDEO_ID`
-- Raw video ID
+```bash
+python3 ~/code/ai-shell/src/extractors/youtube_transcriber.py <video_id> --title   # also --author, --duration, --upload-date, --views
+```
+
+## Workflow
+
+1. Run the script with the provided URL or video ID
+2. Present the transcript text to the user and report the saved path (from the `✓ Saved to:` line)
+3. If no transcript is available (disabled captions, private video), report the script's error to the user
+
+## Python API
+
+For other languages or custom use, import from `$AI_SHELL_SRC` (default `~/code/ai-shell/src`):
+
+```python
+from extractors.youtube_transcriber import get_transcript, get_title, slugify, extract_video_id
+
+video_id = extract_video_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+transcript = get_transcript(video_id, languages=['en', 'es'])
+title_slug = slugify(get_title(video_id))  # safe for filenames
+```
+
+## Limitations
+
+- Only works on videos with captions enabled (auto-generated or manual)
+- English captions only via this script (use the Python API for other languages)
+- Private or age-restricted videos may not be accessible
