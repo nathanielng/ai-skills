@@ -11,7 +11,7 @@ Options:
                    Useful when content is already in context.
 
 Output path convention:
-    {id}-{slug}-claude-transcript.txt  →  {id}-{slug}-claude-outline.md
+    {id}-{slug}-claude-transcript.md  →  {id}-{slug}-claude-outline.md
     anything-else.txt                  →  anything-else-claude-outline.md
 """
 

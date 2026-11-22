@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-YouTube Transcriber Skill - Claude Code integration
+YouTube Transcriber Skill - shared by Kiro CLI and Claude Code
 
 Extracts transcripts from YouTube videos without requiring an API key.
 Supports full URLs and video IDs, with auto-generated and manual captions.
@@ -12,10 +12,11 @@ import logging
 from pathlib import Path
 
 # Add the ai-shell source directory to path
-if "AI_SHELL_SRC" not in os.environ:
-    print("Error: AI_SHELL_SRC environment variable must be set", file=sys.stderr)
+# AI_SHELL_SRC overrides the default location
+ai_shell_src = Path(os.environ.get("AI_SHELL_SRC", "~/code/ai-shell/src")).expanduser()
+if not ai_shell_src.is_dir():
+    print(f"Error: ai-shell source not found at {ai_shell_src} (set AI_SHELL_SRC)", file=sys.stderr)
     sys.exit(1)
-ai_shell_src = Path(os.environ["AI_SHELL_SRC"])
 sys.path.insert(0, str(ai_shell_src))
 
 from extractors.youtube_transcriber import get_transcript, extract_video_id, get_title, slugify

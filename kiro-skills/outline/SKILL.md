@@ -24,15 +24,17 @@ When the user asks to outline a file, or says "outline this", "create an outline
 
 ## Output File Naming
 
-If the source file has the pattern `{id}-{slug}-claude-transcript.txt`, save as:
+If the source file has the pattern `{id}-{slug}-claude-transcript.md`, save as:
 ```
 {id}-{slug}-claude-outline.md
 ```
 
 Otherwise derive from the source filename:
 ```
-{source-filename-without-extension}-outline.md
+{source-filename-without-extension}-claude-outline.md
 ```
+
+`outline.py --path-only <source>` prints the resolved path (see "Python Helper").
 
 ## Framing Element: Abstract vs Summary vs Conclusion
 
@@ -130,6 +132,17 @@ Aim for 5–10 rows. Each row should be a standalone, actionable or memorable in
 
 {Conclusion — only if argumentative/narrative content}
 ```
+
+## Python Helper
+
+Don't resolve the output path by hand. The `outline.py` script prints the source contents and the correct output path:
+
+```bash
+python3 ~/.kiro/skills/outline/outline.py /path/to/transcript.md
+python3 ~/.kiro/skills/outline/outline.py /path/to/transcript.md --path-only   # path only, when content is already in context
+```
+
+Then generate the outline and save it to the printed `Output:` path.
 
 ## Options
 

@@ -19,7 +19,7 @@ $PYTHON "$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py" "dQw4w9W
 Environment variables (set these in `~/.zshrc` or equivalent):
 - `$PYTHON` — Path to Python interpreter
 - `$CLAUDE_SKILLS_DIR` — Path to skills directory
-- `$AI_SHELL_SRC` — Path to ai-shell source directory
+- `$AI_SHELL_SRC` — (optional) Path to ai-shell source directory, defaults to `~/code/ai-shell/src`
 - `$YOUTUBE_TRANSCRIPTIONS_DIR` — Output directory for transcripts
 
 ### Via Python API
@@ -47,7 +47,7 @@ Script location: `$CLAUDE_SKILLS_DIR/youtube-transcriber/youtube-transcriber.py`
 
 Dependencies:
 - `youtube-transcript-api` (install via `uv pip install youtube-transcript-api`)
-- Requires `$AI_SHELL_SRC` environment variable to be set
+- Uses `$AI_SHELL_SRC` if set, otherwise `~/code/ai-shell/src`
 
 ## Output
 

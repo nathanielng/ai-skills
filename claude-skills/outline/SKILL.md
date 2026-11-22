@@ -25,7 +25,7 @@ When this skill is invoked, Claude:
 
 ## Output File Naming
 
-If the source file has the pattern `{id}-{slug}-claude-transcript.txt`, save as:
+If the source file has the pattern `{id}-{slug}-claude-transcript.md`, save as:
 ```
 {id}-{slug}-claude-outline.md
 ```
@@ -138,7 +138,7 @@ Aim for 5–10 rows. Each row should be a standalone, actionable or memorable in
 The `outline.py` script reads a source file and prints its contents to stdout, so Claude can process it without a separate Read tool call. It also resolves the correct output path.
 
 ```bash
-$PYTHON "$CLAUDE_SKILLS_DIR/outline/outline.py" /path/to/transcript.txt
+$PYTHON "$CLAUDE_SKILLS_DIR/outline/outline.py" /path/to/transcript.md
 ```
 
 Output is printed to stdout; Claude then generates the outline and saves it using the Write tool.
