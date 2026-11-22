@@ -7,3 +7,4 @@ bedrock-troubleshoot
 pageindex
 save-learnings
 html-guide-style
+cloudfront-publish
