@@ -77,6 +77,27 @@ transcript = get_transcript(video_id, languages=['en', 'es'])
 title_slug = slugify(get_title(video_id))  # safe for filenames
 ```
 
+## Fixing Transcription Errors (optional)
+
+Auto-captions contain typos, wrong words and stray HTML entities (e.g. `&#39;`). To correct them without touching the raw transcript:
+
+1. Read the transcript and note clear errors only (typos, grammar slips, obvious mis-hearings, entities). Leave colloquial speech, names and anything uncertain alone.
+2. Write the corrections next to the transcript as `{id}-{slug}-claude-transcript-corrections.json`:
+   ```json
+   [
+     {"find": "going though things", "replace": "going through things", "count": 1},
+     {"find": "three-port city", "replace": "seaport city", "note": "likely caption error"}
+   ]
+   ```
+   Whitespace in `find` matches line breaks. `count` (optional) is the expected number of matches.
+3. Run the script (it never edits the raw file):
+   ```bash
+   python3 ~/.kiro/skills/youtube-transcriber/fix-transcript.py <transcript.md> <corrections.json> [--dry-run]
+   ```
+   It writes `{id}-{slug}-claude-transcript-fixed.md` and fails without writing anything if a correction matches nothing or the wrong number of times.
+
+`sermon-outline-html` detects the `-fixed.md` file and adds a Raw / Fixed / Diff toggle to each point's Transcript view.
+
 ## Limitations
 
 - Only works on videos with captions enabled (auto-generated or manual)

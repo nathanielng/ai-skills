@@ -56,6 +56,16 @@ The two source formats aren't interchangeable enough to share one parser:
 
 Use `--path-only` to print the resolved output path without generating the file.
 
+## Corrected Transcript: Raw / Fixed / Diff
+
+If `{id}-{slug}-claude-transcript-fixed.md` exists beside the transcript (created by `fix-transcript.py` in the `youtube-transcriber` skill), each point's Transcript view gets a **Raw / Fixed / Diff** toggle:
+
+- **Raw**: the original captions.
+- **Fixed**: the corrected text (the default).
+- **Diff**: a word-level comparison, with deletions in red strikethrough and insertions in bold green; a replacement shows the old word struck through followed by the new one.
+
+The chosen mode applies to every point on the page, and each point shows how many changes it contains. Corrections outside the sermon itself (liturgy, announcements) are not shown. Without a `-fixed.md` file the page is unchanged.
+
 ## Block Behavior
 
 - Each point becomes one block with its own Summary/Transcript toggle (defaults to Summary), toggled independently per block, same interaction pattern as `transcript-outline-html`.
