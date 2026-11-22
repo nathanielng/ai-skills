@@ -83,3 +83,12 @@ description: One-line description used for skill discovery and triggering.
 - Some skills exist in both `claude-skills/` and `kiro-skills/` — the implementations are independent since the agents invoke skills differently
 - `shared/gws/` contains Google Workspace CLI wrappers with rate limiting and audit logging; see `claude-skills/README.md` for usage
 - Skills that reference external scripts (e.g. `~/code/ai-shell/`) depend on those repos being present separately
+
+## Installing and keeping Kiro/Claude skills aligned
+
+Skills listed in `shared/aligned-skills.txt` exist in both `kiro-skills/` and `claude-skills/`. The two copies must match except for the script invocation line (`python3 ~/.kiro/skills/...` vs `$PYTHON "$CLAUDE_SKILLS_DIR/..."`). Edit the Kiro copy, then mirror the change to the Claude copy.
+
+```bash
+./install-skills.sh [--dry-run]        # copy aligned skills into ~/.kiro/skills and ~/.claude/skills (replaces symlinks)
+shared/check-skill-sync.sh --installed # detect drift between the two tools and the installed copies
+```
