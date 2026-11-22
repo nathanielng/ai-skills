@@ -1,0 +1,6 @@
+{
+  "distribution_id": "<CloudFront distribution ID>",
+  "domain": "<public hostname, optional>",
+  "bucket": "<S3 bucket, optional>",
+  "key_prefix": "<prefix/, optional>"
+}

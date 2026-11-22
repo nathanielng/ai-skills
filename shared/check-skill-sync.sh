@@ -54,8 +54,8 @@ for s in "${skills[@]}"; do
   fi
 
   if [ "$installed" = 1 ]; then
-    diff -rq -x __pycache__ -x .DS_Store "$k" "$HOME/.kiro/skills/$s" >/dev/null 2>&1 || report "$s: ~/.kiro/skills/$s differs from repo"
-    diff -rq -x __pycache__ -x .DS_Store "$c" "$HOME/.claude/skills/$s" >/dev/null 2>&1 || report "$s: ~/.claude/skills/$s differs from repo"
+    diff -rq -x __pycache__ -x .DS_Store -x config.json "$k" "$HOME/.kiro/skills/$s" >/dev/null 2>&1 || report "$s: ~/.kiro/skills/$s differs from repo"
+    diff -rq -x __pycache__ -x .DS_Store -x config.json "$c" "$HOME/.claude/skills/$s" >/dev/null 2>&1 || report "$s: ~/.claude/skills/$s differs from repo"
   fi
 done
 

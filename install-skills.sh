@@ -25,7 +25,7 @@ install_one() {  # <src_dir> <dest_dir>
   [ -d "$src" ] || { echo "  missing source: $src" >&2; return 1; }
   if [ -L "$dest" ]; then echo "  replacing symlink $dest"; run rm "$dest"; fi
   run mkdir -p "$dest"
-  run rsync -a --delete --exclude __pycache__ --exclude .DS_Store "$src/" "$dest/"
+  run rsync -a --delete --exclude __pycache__ --exclude .DS_Store --exclude config.json "$src/" "$dest/"
   echo "  installed $dest"
 }
 
