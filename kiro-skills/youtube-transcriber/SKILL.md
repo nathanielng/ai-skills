@@ -80,23 +80,45 @@ Save all transcripts to `$YOUTUBE_TRANSCRIPTIONS_DIR`. This environment variable
 echo $YOUTUBE_TRANSCRIPTIONS_DIR  # verify it's set
 ```
 
-Filename format: `<slugified-title>-<VIDEO_ID>-transcript.txt`
+Filename format: `{VIDEO_ID}-{title_slug}-claude-transcript.md`
 
-Use `--slug` to generate a suggested filename:
+Using the video ID as the prefix groups every artifact from one video together (e.g. `{VIDEO_ID}-{title_slug}-claude-transcript.md`, `{VIDEO_ID}-{title_slug}-claude-outline.md`). Downstream skills (`outline`, `transcript-outline-html`, `sermon-outline*`) rely on this convention.
+
+`--slug` prints `<title-slug>-<VIDEO_ID>`, which is the reverse order. Build the filename from the pieces instead:
 
 ```bash
-# Get the slug for naming
-SLUG=$(python3 ~/code/ai-shell/src/extractors/youtube_transcriber.py dQw4w9WgXcQ --slug)
-# Transcript will be saved to: $YOUTUBE_TRANSCRIPTIONS_DIR/$SLUG-transcript.txt
+SCRIPT=~/code/ai-shell/src/extractors/youtube_transcriber.py
+TITLE=$(python3 $SCRIPT dQw4w9WgXcQ --title)
+SLUG=$(python3 $SCRIPT dQw4w9WgXcQ --slug)        # title-slug-VIDEOID
+TITLE_SLUG=${SLUG%-dQw4w9WgXcQ}                   # strip the trailing video ID
+OUT="$YOUTUBE_TRANSCRIPTIONS_DIR/dQw4w9WgXcQ-$TITLE_SLUG-claude-transcript.md"
 ```
+
+## Output Format
+
+The saved file must be Markdown in exactly this shape (the `outline` and `transcript-outline-html` skills parse it):
+
+```markdown
+# {Video Title}
+
+- **URL:** https://www.youtube.com/watch?v={VIDEO_ID}
+- **Video ID:** {VIDEO_ID}
+
+## Transcript
+
+{transcript text}
+```
+
+The script prints only the raw transcript text, so write the header and body into the file yourself.
 
 ## Workflow
 
 1. Check `youtube-transcript-api` is installed; install if missing
-2. Run the transcriber with the provided URL or video ID
-3. Save output to `$YOUTUBE_TRANSCRIPTIONS_DIR`
-4. Present the transcript text to the user
-5. If no transcript is available (disabled captions, private video), inform the user
+2. Verify `$YOUTUBE_TRANSCRIPTIONS_DIR` is set (fail with an error if not)
+3. Run the transcriber with the provided URL or video ID to get the transcript, and `--title` for the title
+4. Save to `$YOUTUBE_TRANSCRIPTIONS_DIR/{VIDEO_ID}-{title_slug}-claude-transcript.md` in the format above
+5. Present the transcript text to the user and report the saved path
+6. If no transcript is available (disabled captions, private video), inform the user
 
 ## Limitations
 
