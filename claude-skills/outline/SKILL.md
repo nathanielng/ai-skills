@@ -1,27 +1,26 @@
-# outline
+---
+name: outline
+description: Generate a structured outline with key takeaways and optional excerpts from any text content — transcripts, articles, papers, or documents. Use when asked to outline, summarize with structure, extract key points from a file, or create a study guide from content.
+---
+
+# Outline
 
 Generate a structured outline with key takeaways and optional excerpts from any text content — transcripts, articles, papers, or documents.
 
 ## Invocation
 
-```
-/outline <path-to-file>
-/outline <path-to-file> --no-excerpts
-```
+When the user asks to outline a file, or says "outline this", "create an outline of...", etc.
 
-Or when content is already in the conversation context (e.g., a transcript was just generated), invoke `/outline` with no arguments and Claude will use the most recently loaded content.
+## Workflow
 
-## What Claude Does
-
-When this skill is invoked, Claude:
-
-1. Reads the source file (or uses content already in context)
-2. Identifies the main sections/topics organically from the content
-3. Writes a structured outline with:
+1. Read the source file (or use content already in context)
+2. Resolve the output path using the naming convention below
+3. Identify the main sections/topics organically from the content
+4. Write a structured outline with:
    - An opening framing element (abstract, summary, or conclusion — see rules below)
    - Numbered sections, each with 1–2 optional excerpts and a per-section summary (length scales with section length — see below)
    - A final **Key Takeaways** table summarizing the whole piece
-4. Saves the output to the same directory as the source file using the naming convention below
+5. Save the output to the same directory as the source file
 
 ## Output File Naming
 
@@ -30,10 +29,12 @@ If the source file has the pattern `{id}-{slug}-claude-transcript.md`, save as:
 {id}-{slug}-claude-outline.md
 ```
 
-Otherwise derive a slug from the source filename:
+Otherwise derive from the source filename:
 ```
 {source-filename-without-extension}-claude-outline.md
 ```
+
+`outline.py --path-only <source>` prints the resolved path (see "Python Helper").
 
 ## Framing Element: Abstract vs Summary vs Conclusion
 
@@ -56,9 +57,8 @@ For each main section:
 
 <!-- anchor: "first few words of this section, copied verbatim from the source" -->
 
-[1–2 direct quotes or key excerpts — only include if the source text has strong quotable passages.
- Skip excerpts entirely for sections where the content is dry, list-based, or not quotable.
- Excerpts should be indented block-quotes.]
+> "Direct quote or key excerpt — only if the source has strong quotable passages.
+> Skip excerpts for sections where content is dry, list-based, or not quotable."
 
 **Summary:** 2–5 sentences distilling the point of this section, scaled to the section's length —
 2–3 sentences for a short section, 3–5 for a longer one. Excerpts are never a substitute for this;
@@ -71,11 +71,11 @@ Excerpts are optional per section — use judgment. Prefer quality over quantity
 
 ### Anchors
 
-Every section must include an `<!-- anchor: "..." --> ` HTML comment directly under its heading: a short (5–12 word) snippet copied **verbatim, exact substring** from the source text, marking where that section begins. It's invisible when the outline is read as markdown/rendered — its only purpose is letting downstream tooling (e.g. `transcript-outline-html`) locate section boundaries in the original source. Pick a snippet unlikely to repeat elsewhere in the source (avoid generic phrases like "and so" or "thank you").
+Every section must include an `<!-- anchor: "..." -->` HTML comment directly under its heading: a short (5–12 word) snippet copied **verbatim, exact substring** from the source text, marking where that section begins. It's invisible when the outline is read as markdown/rendered — its only purpose is letting downstream tooling (e.g. `transcript-outline-html`) locate section boundaries in the original source. Pick a snippet unlikely to repeat elsewhere in the source (avoid generic phrases like "and so" or "thank you").
 
 ## Key Takeaways Table
 
-End every outline (before the Conclusion, if one is used) with a markdown table:
+End every outline (before the Conclusion, if one is used) with:
 
 ```markdown
 ## Key Takeaways
@@ -135,16 +135,22 @@ Aim for 5–10 rows. Each row should be a standalone, actionable or memorable in
 
 ## Python Helper
 
-The `outline.py` script reads a source file and prints its contents to stdout, so Claude can process it without a separate Read tool call. It also resolves the correct output path.
+Don't resolve the output path by hand. The `outline.py` script prints the source contents and the correct output path:
 
 ```bash
 $PYTHON "$CLAUDE_SKILLS_DIR/outline/outline.py" /path/to/transcript.md
+$PYTHON "$CLAUDE_SKILLS_DIR/outline/outline.py" /path/to/transcript.md --path-only   # path only, when content is already in context
 ```
 
-Output is printed to stdout; Claude then generates the outline and saves it using the Write tool.
+The script's stdout lets you read the source without a separate file read. Then generate the outline and save it to the printed `Output:` path.
+
+## Options
+
+- `--no-excerpts` — Skip all excerpts, produce a leaner outline with just section titles and summaries.
 
 ## Integration with Other Skills
 
-- **youtube-transcriber**: Run `/outline` immediately after `/youtube-transcriber` to outline the freshly saved transcript.
-- **save-learnings**: After outlining, use `/save-learnings` to save key insights to Obsidian.
-- **pdf-to-markdown**: Convert a PDF first, then `/outline` the result.
+- **youtube-transcriber**: Outline a freshly saved transcript.
+- **save-learnings**: After outlining, save key insights to Obsidian.
+- **pdf-to-markdown**: Convert a PDF first, then outline the result.
+- **web-to-markdown**: Convert a web page, then outline it.

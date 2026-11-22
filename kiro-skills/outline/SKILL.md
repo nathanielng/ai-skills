@@ -65,7 +65,7 @@ For each main section:
 include the summary even when an excerpt is also present.
 ```
 
-Excerpts are optional per section — use judgment. Prefer quality over quantity. Skip excerpts if the content is tabular, a list of steps, or otherwise doesn't have quotable prose. The per-section summary is not optional.
+Excerpts are optional per section — use judgment. Prefer quality over quantity: a section with one strong excerpt is better than two weak ones. Skip excerpts if the content is tabular, a list of steps, or otherwise doesn't have quotable prose. The per-section summary is not optional.
 
 **Order is fixed and there is no other prose in a section**: heading → anchor comment → excerpt(s), if any → `**Summary:**` line. Never add a framing sentence before the excerpt/summary, and never put the excerpt after the summary — everything the section says must live inside the excerpt blockquote(s) and the one `**Summary:**` paragraph, nothing else.
 
@@ -93,7 +93,7 @@ Aim for 5–10 rows. Each row should be a standalone, actionable or memorable in
 ```markdown
 # Outline: {Title}
 
-**Source:** {file path}
+**Source:** {file path or URL}
 **Speaker/Author:** {if known}
 
 ---
@@ -142,7 +142,7 @@ python3 ~/.kiro/skills/outline/outline.py /path/to/transcript.md
 python3 ~/.kiro/skills/outline/outline.py /path/to/transcript.md --path-only   # path only, when content is already in context
 ```
 
-Then generate the outline and save it to the printed `Output:` path.
+The script's stdout lets you read the source without a separate file read. Then generate the outline and save it to the printed `Output:` path.
 
 ## Options
 
