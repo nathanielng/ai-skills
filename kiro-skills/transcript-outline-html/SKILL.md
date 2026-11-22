@@ -46,6 +46,16 @@ Use `--path-only` to print the resolved output path without generating the file.
 - A "☰ Outline" button toggles it collapsed/expanded.
 - Self-contained (inline CSS/JS, no network calls), supports light/dark via `prefers-color-scheme`.
 
+## Corrected Transcript: Raw / Fixed / Diff
+
+If `{id}-{slug}-claude-transcript-fixed.md` exists beside the transcript (created by `fix-transcript.py` in the `youtube-transcriber` skill), each section's Transcript view gets a **Raw / Fixed / Diff** toggle:
+
+- **Raw**: the original captions.
+- **Fixed**: the corrected text (the default).
+- **Diff**: a word-level comparison, with deletions in red strikethrough and insertions in bold green; a replacement shows the old word struck through followed by the new one.
+
+The chosen mode applies to every section on the page, and each section shows how many changes it contains. Without a `-fixed.md` file the page is unchanged.
+
 ## Block Behavior
 
 - Each outline section becomes one block with its own Summary/Transcript toggle (defaults to Summary), toggled independently per block.

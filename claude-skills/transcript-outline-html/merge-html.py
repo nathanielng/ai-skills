@@ -16,8 +16,16 @@ Usage:
 
 If outline.md is omitted, it's derived from the transcript filename using the
 `-claude-transcript.md` -> `-claude-outline.md` naming convention.
+
+Corrected transcript (optional): if `{id}-{slug}-claude-transcript-fixed.md`
+exists beside the transcript (see `fix-transcript.py` in the
+`youtube-transcriber` skill), each section's Transcript view gets a
+Raw / Fixed / Diff toggle. Diff is a word-level comparison: deletions are
+struck through in red, insertions are bold and green. The mode is shared by
+all sections on the page and defaults to Fixed.
 """
 
+import difflib
 import re
 import sys
 from pathlib import Path
@@ -35,6 +43,53 @@ def resolve_outline_path(transcript: Path) -> Path:
 def resolve_output_path(transcript: Path) -> Path:
     stem = re.sub(r"-claude-transcript$", "", transcript.stem)
     return transcript.parent / f"{stem}-claude.html"
+
+
+def resolve_fixed_path(transcript: Path) -> Path:
+    return transcript.with_name(f"{transcript.stem}-fixed.md")
+
+
+def align_tokens(raw_tokens, fixed_tokens):
+    """Word-level opcodes mapping raw -> fixed."""
+    return difflib.SequenceMatcher(a=raw_tokens, b=fixed_tokens, autojunk=False).get_opcodes()
+
+
+def render_slice_variants(raw_tokens, fixed_tokens, opcodes, start, end):
+    """Render raw-token range [start, end) three ways: raw, fixed, diff (HTML).
+    Insertions at index i belong to the range containing i. A replace block that
+    straddles a boundary is clipped on the raw side; all of its replacement text
+    goes to the range containing the block's start."""
+    raw_out, fixed_out, diff_out = [], [], []
+    changes = 0
+    for tag, i1, i2, j1, j2 in opcodes:
+        if tag == "equal":
+            lo, hi = max(i1, start), min(i2, end)
+            if lo < hi:
+                seg = raw_tokens[lo:hi]
+                for out in (raw_out, fixed_out, diff_out):
+                    out.extend(escape(t) for t in seg)
+            continue
+        if tag == "insert":
+            if not (start <= i1 < end):
+                continue
+            ins = [escape(t) for t in fixed_tokens[j1:j2]]
+            fixed_out.extend(ins)
+            diff_out.append("<ins>" + " ".join(ins) + "</ins>")
+            changes += 1
+            continue
+        # delete / replace: raw side clipped to range
+        lo, hi = max(i1, start), min(i2, end)
+        if lo >= hi:
+            continue
+        dels = [escape(t) for t in raw_tokens[lo:hi]]
+        raw_out.extend(dels)
+        diff_out.append("<del>" + " ".join(dels) + "</del>")
+        if tag == "replace" and start <= i1 < end:
+            ins = [escape(t) for t in fixed_tokens[j1:j2]]
+            fixed_out.extend(ins)
+            diff_out.append("<ins>" + " ".join(ins) + "</ins>")
+        changes += 1
+    return " ".join(raw_out), " ".join(fixed_out), " ".join(diff_out), changes
 
 
 def parse_transcript(text: str):
@@ -207,6 +262,11 @@ def slice_transcript(normalized_transcript: str, sections):
             start = 0  # capture any leading transcript text in the first found section
         end = found[k + 1][1] if k + 1 < len(found) else len(normalized_transcript)
         slices[i] = normalized_transcript[start:end].strip()
+        # Word-index span [start, end) into normalized_transcript.split(" ")
+        sections[i]["span"] = (
+            normalized_transcript[:start].count(" "),
+            normalized_transcript[:end].count(" ") + (1 if end == len(normalized_transcript) else 0),
+        )
 
     for i, s in enumerate(slices):
         if s is None:
@@ -216,10 +276,30 @@ def slice_transcript(normalized_transcript: str, sections):
     return slices
 
 
-def build_blocks(sections, transcript_slices) -> str:
+def transcript_view_html(slice_text, variant):
+    """Transcript view body. With a fixed transcript available (variant is not
+    None) render Raw / Fixed / Diff bodies plus the mode toggle."""
+    if variant is None:
+        return "".join(f"<p>{inline(p)}</p>" for p in [slice_text] if p)
+    raw_html, fixed_html, diff_html, changes = variant
+    note = f"{changes} change{'s' if changes != 1 else ''} in this section"
+    return f"""<div class="tmode" role="tablist" aria-label="Transcript version">
+      <button class="tmode-btn" data-tmode="raw" role="tab">Raw</button>
+      <button class="tmode-btn" data-tmode="fixed" role="tab">Fixed</button>
+      <button class="tmode-btn" data-tmode="diff" role="tab">Diff</button>
+      <span class="tmode-note">{note}</span>
+      <span class="tmode-legend"><del>removed</del> <ins>added</ins></span>
+    </div>
+    <div class="tbody tbody-raw"><p>{raw_html}</p></div>
+    <div class="tbody tbody-fixed"><p>{fixed_html}</p></div>
+    <div class="tbody tbody-diff"><p>{diff_html}</p></div>"""
+
+
+def build_blocks(sections, transcript_slices, variants=None) -> str:
     blocks = []
     for idx, (sec, slice_text) in enumerate(zip(sections, transcript_slices)):
-        transcript_html = "".join(f"<p>{inline(p)}</p>" for p in [slice_text] if p)
+        variant = variants[idx] if variants else None
+        transcript_html = transcript_view_html(slice_text, variant)
         blocks.append(f"""
 <section id="outline-h2-{idx}">
   <div class="block-header">
@@ -345,13 +425,28 @@ PAGE_TEMPLATE = """<!doctype html>
   .view {{ display: none; }}
   .view.active {{ display: block; }}
 
+  /* Raw / Fixed / Diff transcript versions (only emitted when a -fixed transcript exists) */
+  .tmode {{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.6rem; margin-bottom: 0.9rem; }}
+  .tmode-btn {{
+    border: 1px solid var(--border); background: var(--surface2); color: var(--light); font-size: 0.8rem;
+    padding: 0.2rem 0.8rem; border-radius: 6px; cursor: pointer;
+  }}
+  .tmode-btn.active {{ background: var(--accent); color: var(--btn-active-fg); border-color: var(--accent); font-weight: 600; }}
+  .tmode-note {{ color: var(--muted); font-size: 0.8rem; margin-left: 0.4rem; }}
+  .tmode-legend {{ display: none; color: var(--muted); font-size: 0.8rem; }}
+  body[data-tmode="diff"] .tmode-legend {{ display: inline; }}
+  .tbody {{ display: none; }}
+  body[data-tmode="raw"] .tbody-raw, body[data-tmode="fixed"] .tbody-fixed, body[data-tmode="diff"] .tbody-diff {{ display: block; }}
+  ins {{ text-decoration: none; font-weight: 700; color: #7be0a0; background: rgba(123, 224, 160, 0.14); border-radius: 3px; padding: 0 2px; }}
+  del {{ text-decoration: line-through; color: #ff8a8a; background: rgba(255, 138, 138, 0.14); border-radius: 3px; padding: 0 2px; }}
+
   @media (max-width: 900px) {{
     nav {{ display: none; }}
     main {{ padding: 2rem 1.5rem 4rem; max-width: 100%; }}
   }}
 </style>
 </head>
-<body>
+<body{body_attrs}>
 
 <nav id="sidebar">
   <button class="nav-expand" id="navExpand" title="Expand sidebar">&#x276F;</button>
@@ -413,6 +508,21 @@ PAGE_TEMPLATE = """<!doctype html>
   }}, {{ rootMargin: '0px 0px -60% 0px', threshold: 0 }});
   sections.forEach(s => observer.observe(s));
 
+  document.querySelectorAll('.tmode-btn').forEach(function (btn) {{
+    btn.addEventListener('click', function () {{
+      document.body.dataset.tmode = btn.dataset.tmode;
+      syncTmode();
+    }});
+  }});
+  function syncTmode() {{
+    document.querySelectorAll('.tmode-btn').forEach(function (b) {{
+      var on = b.dataset.tmode === document.body.dataset.tmode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    }});
+  }}
+  syncTmode();
+
   document.querySelectorAll('section').forEach(function (block) {{
     block.querySelectorAll('.toggle-btn').forEach(function (btn) {{
       btn.addEventListener('click', function () {{
@@ -469,7 +579,23 @@ def main():
         print(f"Warning: {len(missing)} section(s) missing an <!-- anchor: ... --> comment: {missing}", file=sys.stderr)
 
     transcript_slices = slice_transcript(normalized_transcript, sections)
-    blocks_html = build_blocks(sections, transcript_slices)
+
+    variants, body_attrs = None, ""
+    fixed_path = resolve_fixed_path(transcript_path)
+    if fixed_path.exists():
+        raw_tokens = normalized_transcript.split(" ")
+        fixed_tokens = parse_transcript(fixed_path.read_text())[2].split(" ")
+        opcodes = align_tokens(raw_tokens, fixed_tokens)
+        variants = []
+        for sec, sl in zip(sections, transcript_slices):
+            if "span" in sec:
+                variants.append(render_slice_variants(raw_tokens, fixed_tokens, opcodes, *sec["span"]))
+            else:
+                variants.append((escape(sl), escape(sl), escape(sl), 0))
+        body_attrs = ' data-tmode="fixed"'
+        total = sum(v[3] for v in variants)
+        print(f"Using corrected transcript: {fixed_path.name} ({total} change(s))")
+    blocks_html = build_blocks(sections, transcript_slices, variants)
     nav_html = build_nav(sections)
 
     page = PAGE_TEMPLATE.format(
@@ -479,6 +605,7 @@ def main():
         nav_html=nav_html,
         footer_html=footer_html,
         blocks_html=blocks_html,
+        body_attrs=body_attrs,
     )
 
     output_path.write_text(page)
