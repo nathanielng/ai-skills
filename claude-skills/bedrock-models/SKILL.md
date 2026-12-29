@@ -1,6 +1,6 @@
 ---
 name: bedrock-models
-description: List available Amazon Bedrock foundation models and cross-region/global inference profiles. Use when the user asks what models are available in Bedrock, wants to check if a specific model exists, needs model IDs for configuration, asks about cross-region or global inference profiles, hits AccessDeniedException or model-not-found errors on newer models, wants to use the latest Claude models (Sonnet 4.5+, Haiku 4.5, Opus 4+, Opus 5, Sonnet 5) or OpenAI GPT-5.6/GPT-6 Astra/GPT-6.1 Sol on Bedrock, wants to use GLM 5.3 (Z.AI) or Kimi K3 (Moonshot AI), or asks about quota burndown, prompt caching, in-region inference in Seoul/Singapore, or SCP Region restrictions for CRIS.
+description: List available Amazon Bedrock foundation models and cross-region/global inference profiles. Use when the user asks what models are available in Bedrock, wants to check if a specific model exists, needs model IDs for configuration, asks about cross-region or global inference profiles, hits AccessDeniedException or model-not-found errors on newer models, wants to use the latest Claude models (Opus 5.6, Sonnet 5.6, Haiku 5.5, and earlier) or OpenAI GPT-6.3 Astra/GPT-6.1 Sol/GPT-6 Astra/GPT-5.6 on Bedrock, wants to use GLM 5.3 (Z.AI) or Kimi K3 (Moonshot AI), or asks about quota burndown, prompt caching, in-region inference in Seoul/Singapore, or SCP Region restrictions for CRIS.
 ---
 
 # Bedrock Foundation Models & Inference Profiles
@@ -14,13 +14,13 @@ List available Amazon Bedrock foundation models and cross-region/global inferenc
 - User needs model IDs for configuration
 - User asks about cross-region or global inference profiles
 - User gets `AccessDeniedException` or model-not-found errors on newer models
-- User wants to use the latest Claude models (Sonnet 4.5, Haiku 4.5, Opus 4+, Opus 5, Sonnet 5)
-- User wants to use OpenAI GPT-5.6 (Sol, Terra, Luna), GPT-6 Astra, or GPT-6.1 Sol on Bedrock
+- User wants to use the latest Claude models (Opus 5.6, Sonnet 5.6, Haiku 5.5, and earlier)
+- User wants to use OpenAI GPT-6.3 Astra, GPT-6.1 Sol, GPT-6 Astra or GPT-5.6 (Sol, Terra, Luna) on Bedrock
 - User wants to use GLM 5.3 (Z.AI) or Kimi K3 (Moonshot AI) on Bedrock
 - User asks about quota burndown, prompt caching, or SCP Region restrictions for CRIS
 - User asks about in-region inference for Claude in Seoul or Singapore
 
-## Important: newer models may require global inference profiles
+## Important: newer models may require inference profiles
 
 Some newer Bedrock models (recent Claude generations, and OpenAI GPT-5.6 / GPT-6.1 Sol) are **only
 available via inference profiles**, not via in-region `foundation-model` ARNs. If you
@@ -34,6 +34,7 @@ for either, even for a single-Region call, except in the Regions listed below. G
 Kimi K3 are also CRIS-only.
 
 **Rule of thumb:**
+- Opus 5.6 / Sonnet 5.6 / GPT-6.3 Astra → always an inference profile on `bedrock-runtime`
 - Older models (Claude 3 Haiku, Claude 3 Sonnet, Titan, etc.) → use plain model ID
 - Models released in 2025 and later, and all OpenAI GPT-5.6/6.1 variants → check for a
   global or geo inference profile first
@@ -52,14 +53,14 @@ access** page applies to GovCloud only). Anthropic models earlier than Claude Op
 need the one-time use case form on `bedrock-runtime`. Some models need extra account-level
 access from AWS Sales. See
 [Request access to models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
+Claude Opus 5.6 also needs the `aws_review` data retention mode (see its section).
 
-## Newer models not covered in detail here
+## Which section to read
 
-As of 2026-12-29 the Bedrock
+Current models with full sections: **Claude Opus 5.6, Sonnet 5.6, Haiku 5.5** and **OpenAI
+GPT-6.3 Astra** (facts checked 2026-12-29). For other models, see the
 [model cards index](https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html)
-also lists Claude Opus 5.5 / 5.6, Sonnet 5.5 / 5.6, Haiku 5.5, the Fable and Mythos 5.x
-models, and OpenAI GPT-6 Sol / Luna, GPT-6.1 Terra, GPT-6.2 and GPT-6.3 Astra. Read the
-model card for their IDs, Regions and APIs; don't infer them from the sections below.
+rather than inferring IDs, Regions or APIs from a sibling model.
 
 ---
 
@@ -97,7 +98,7 @@ Inference profiles are the correct way to invoke newer models. There are two typ
 
 | Type | Profile ID prefix | Routes to | Best for |
 |---|---|---|---|
-| **Geographic** | `us.`, `eu.`, `apac.`, `au.`, `in.`, `us-gov.` (varies by model) | Within that geography | Data residency requirements |
+| **Geographic** | `us.`, `eu.`, `apac.`, `au.`, `ca.`, `jp.`, `in.`, `us-gov.` (varies by model) | Within that geography | Data residency requirements |
 | **Global** | `global.` | Any supported commercial region worldwide | Cost savings (~10%), newer models |
 
 ### List all inference profiles
@@ -139,6 +140,140 @@ response = bedrock_runtime.invoke_model(
     contentType="application/json",
     accept="application/json",
 )
+```
+
+---
+
+## Claude Opus 5.6 / Sonnet 5.6
+
+Both: 1M context, 128K max output, text + image in, text out. `bedrock-runtime` only, with
+the **Messages, Converse and Invoke** APIs (no Responses / Chat Completions, no
+`bedrock-mantle`). Inference profile required: there is no in-Region ID in any Region.
+
+| | Opus 5.6 | Sonnet 5.6 |
+|---|---|---|
+| Model ID (for IAM ARNs) | `anthropic.claude-opus-5-6` | `anthropic.claude-sonnet-5-6` |
+| Global profile | `global.anthropic.claude-opus-5-6` | `global.anthropic.claude-sonnet-5-6` |
+| Geo profiles | `us.` | `us.`, `in.` |
+| Data retention | **must opt in** to `aws_review` (below) | no opt-in listed |
+| Fallback-credit targets | Opus 5.5, Opus 5, Opus 4.8 | Sonnet 5.5, Sonnet 5 |
+
+There is no `eu.` or `au.` profile: workloads that must stay in the EU or Australia cannot
+use these two models. Source Regions outside the geo profiles use `global.`; GovCloud is
+listed for Geo inference, so check `list-inference-profiles` there for the ID.
+
+**Opus 5.6 data retention.** Invocation requires account retention mode `aws_review`
+(or an approved zero-data-retention arrangement). This lets AWS retain inputs and outputs
+for up to 30 days, with possible human review, so get the account owner's agreement before
+changing it. The setting is per Region, and `bedrock-runtime` and `bedrock-mantle` keep
+separate settings.
+
+```bash
+aws bedrock get-account-data-retention --region us-east-1
+aws bedrock put-account-data-retention --mode aws_review --region us-east-1
+```
+
+**Behaviour that breaks code written for older Claude models:**
+- Adaptive thinking is always on; `"thinking": {"type": "disabled"}` is not accepted.
+  Control depth with effort: `low`, `medium` (default), `high`, `xhigh`, `max`.
+- Sampling: leave `temperature` and `top_p` unset (or 1.0 / 0.99). `top_k` is rejected.
+- `tool_choice` supports only `auto` and `none`, so you cannot force a tool call.
+- Replay earlier turns (including thinking blocks) unchanged, or the request returns 400.
+  Thinking blocks are bound to the model and AWS account that produced them.
+- No implicit prompt caching. Explicit caching: 512-token minimum, 4 checkpoints,
+  5 minute or 1 hour TTL.
+- Standard tier only (no Priority or Flex). Batch inference is supported. Output burndown 10x.
+- Compaction beta values: `compact-2026-09-04`, `compact-2026-01-12`.
+
+```python
+from anthropic import Anthropic
+from aws_bedrock_token_generator import provide_token
+
+client = Anthropic(
+    base_url="https://bedrock-runtime.us-east-1.amazonaws.com/anthropic",
+    api_key=provide_token(region="us-east-1"),
+)
+response = client.messages.create(
+    model="global.anthropic.claude-sonnet-5-6",  # or global.anthropic.claude-opus-5-6
+    max_tokens=16000,
+    output_config={"effort": "high"},
+    messages=[{"role": "user", "content": "..."}],
+)
+print(next(b.text for b in response.content if b.type == "text"))
+```
+
+```python
+# Converse: effort goes in additionalModelRequestFields
+import boto3
+client = boto3.client("bedrock-runtime", region_name="us-east-1")
+response = client.converse(
+    modelId="global.anthropic.claude-opus-5-6",
+    messages=[{"role": "user", "content": [{"text": "..."}]}],
+    additionalModelRequestFields={"output_config": {"effort": "high"}},
+)
+```
+
+---
+
+## Claude Haiku 5.5
+
+The fast, low-cost Claude model: 1M context, 128K max output, text + image in, text out.
+
+- **IDs:** `global.anthropic.claude-haiku-5-5`, or geo `us.`, `ca.`, `eu.`, `au.`, `jp.`,
+  `in.`. AWS marks one or more of its profiles as "limited model selection": read
+  [that page](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-limited-model-selection.html)
+  before depending on a geo profile.
+- **In-Region on `bedrock-runtime`:** `anthropic.claude-haiku-5-5` in `eu-west-2` (London) only.
+- **APIs:** Messages, Converse, Invoke on `bedrock-runtime`; Messages only on
+  `bedrock-mantle`, where the model card lists only `us-gov-west-1`.
+- **Thinking:** adaptive, on by default, and *can* be turned off (effort is then capped at
+  `high`). Effort levels `low` to `max`, default `medium`.
+- **Caching:** explicit only, 512-token minimum, 4 checkpoints, 5 minute or 1 hour TTL.
+- **Pricing is tiered:** prompts over 100,000 tokens are billed at higher long-context rates.
+- **No batch inference.** Standard tier only. Output burndown 10x.
+
+Call it like Sonnet 5.6 above with `model="global.anthropic.claude-haiku-5-5"`.
+
+---
+
+## OpenAI GPT-6.3 Astra
+
+1,050,000-token context, 130,000 max output, text + image in (audio and video "coming
+soon"), text out.
+
+- **`bedrock-runtime`:** `us.openai.gpt-6.3-astra` or `global.openai.gpt-6.3-astra` (no
+  in-Region ID). Responses, Chat Completions, Converse, Invoke. No Messages API.
+- **`bedrock-mantle`:** `openai.gpt-6.3-astra` in `us-east-1` only, Responses and Chat
+  Completions on the `/openai/v1` path (not `/v1`).
+- **Runtime limits:** no server-side tool use (mantle has it); Guardrails with Converse
+  only; application inference profiles with InvokeModel and Converse only; explicit prompt
+  caching not available with Converse. Web search and structured outputs are supported.
+- **Converse** rejects `document` blocks and images inside `toolResult`; send documents
+  through the Responses API as `input_file`.
+- Standard tier only (no Priority, Flex or Ultrafast listed). Output burndown 10x.
+
+| Standard, per 1M tokens | Input | Cache write (30 min) | Cache read | Output |
+|---|---|---|---|---|
+| Global CRIS, up to 272K input | $8.00 | $10.00 | $0.40 | $40.00 |
+| US CRIS / mantle, up to 272K input | $8.80 | $11.00 | $0.44 | $44.00 |
+| Global CRIS, over 272K input | $16.00 | $20.00 | $0.80 | $60.00 |
+| US CRIS / mantle, over 272K input | $17.60 | $22.00 | $0.88 | $66.00 |
+
+```python
+from aws_bedrock_token_generator import provide_token
+from openai import OpenAI
+
+region = "us-east-1"
+client = OpenAI(
+    base_url=f"https://bedrock-runtime.{region}.amazonaws.com/openai/v1",
+    api_key=provide_token(region=region),
+)
+response = client.responses.create(
+    model="global.openai.gpt-6.3-astra",
+    input="...",
+    max_output_tokens=4000,
+)
+print(response.output_text)
 ```
 
 ---
@@ -605,6 +740,8 @@ Keep only the geo prefixes your data residency rules allow.
         "arn:aws:bedrock:*:*:inference-profile/apac.*",
         "arn:aws:bedrock:*:*:inference-profile/au.*",
         "arn:aws:bedrock:*:*:inference-profile/in.*",
+        "arn:aws:bedrock:*:*:inference-profile/ca.*",
+        "arn:aws:bedrock:*:*:inference-profile/jp.*",
         "arn:aws:bedrock:*:*:inference-profile/global.*"
       ]
     }

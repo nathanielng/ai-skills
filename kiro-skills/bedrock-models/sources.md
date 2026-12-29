@@ -35,3 +35,9 @@ Base URL: https://docs.aws.amazon.com/bedrock/latest/userguide/
 - model-card-openai-gpt-6-astra.html
 - model-card-openai-gpt-6-1-sol.html
 - geographic-cross-region-inference.html
+- model-card-anthropic-claude-opus-5-6.html
+- model-card-anthropic-claude-sonnet-5-6.html
+- model-card-anthropic-claude-haiku-5-5.html
+- model-card-openai-gpt-6-3-astra.html
+- data-retention.html
+- claude-messages-adaptive-thinking.html
