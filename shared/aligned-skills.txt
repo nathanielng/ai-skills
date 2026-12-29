@@ -8,3 +8,4 @@ pageindex
 save-learnings
 html-guide-style
 cloudfront-publish
+bedrock-models

@@ -8,6 +8,7 @@ A collection of skills for AI coding agents — Claude Code and Kiro. Skills are
 ai-skills/
 ├── claude-skills/        # Claude Code skills (Claude Code SKILL.md format)
 │   ├── aws-spend/        # AWS cost report with caching and HTML dashboard
+│   ├── bedrock-models/       # Bedrock model IDs, inference profiles, Regions and CRIS IAM
 │   ├── bedrock-troubleshoot/  # Diagnose AWS Bedrock issues
 │   ├── commit-check/     # Scan staged changes for secrets, PII, hardcoded paths
 │   ├── create-guide/     # Generate structured guides from conversation context
@@ -25,6 +26,7 @@ ai-skills/
 │
 ├── kiro-skills/          # Kiro skills (Kiro SKILL.md format with YAML frontmatter)
 │   ├── audio-transcribe/ # On-device speech-to-text via Apple Silicon Metal
+│   ├── bedrock-models/       # Bedrock model IDs, inference profiles, Regions and CRIS IAM
 │   ├── bedrock-troubleshoot/  # Diagnose AWS Bedrock issues
 │   ├── html-guide-style/ # Reusable dark-themed single-page HTML guide/cheat-sheet template
 │   ├── outline/          # Structured outline with per-section summaries, excerpts, and key takeaways
